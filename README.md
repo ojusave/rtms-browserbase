@@ -1,6 +1,6 @@
-# AI Meeting Assistant - Zoom App
+# AI Meeting Assistant with Browserbase - Zoom App
 
-This AI-powered Zoom App uses Node.js + Express with Real-Time Media Streaming (RTMS) to provide intelligent meeting assistance. It automatically transcribes meetings in real-time and uses Claude AI to extract action items and provide contextual responses.
+This AI-powered Zoom App uses Node.js + Express with Real-Time Media Streaming (RTMS) and Browserbase browser automation to provide intelligent meeting assistance. It automatically transcribes meetings in real-time, uses Claude AI to extract action items, and can automatically browse the web to gather information mentioned in meetings.
 
 ## Features
 
@@ -10,6 +10,9 @@ This AI-powered Zoom App uses Node.js + Express with Real-Time Media Streaming (
 - **WebSocket Integration**: Real-time communication between meeting participants and AI assistant
 - **Agent Actions**: Automated responses and suggestions based on meeting content
 - **RTMS Integration**: Direct access to Zoom's audio stream for high-quality transcription
+- **🆕 Browserbase Integration**: Automatically visits URLs and performs web searches mentioned in meetings
+- **🆕 Smart Web Browsing**: When someone says "look up X" or mentions a URL, automatically captures screenshots
+- **🆕 Real-time Information Gathering**: Displays web content directly in the meeting interface
 
 ## Prerequisites
 
@@ -130,7 +133,21 @@ ZOOM_SECRET_TOKEN=[your_rtms_secret_token]
 
 # Anthropic API Key for Claude AI
 ANTHROPIC_API_KEY=[your_anthropic_api_key]
+
+# Browserbase Configuration (NEW)
+BROWSERBASE_API_KEY=[your_browserbase_api_key]
+BROWSERBASE_PROJECT_ID=[your_browserbase_project_id]
+
+# Server Configuration
+PORT=3000
+SESSION_SECRET=[your_session_secret]
 ```
+
+#### Getting Browserbase Credentials
+
+1. Sign up for a [Browserbase account](https://www.browserbase.com/)
+2. Create a new project in your Browserbase dashboard
+3. Copy your API key and Project ID from the project settings
 
 #### Zoom for Government
 
@@ -270,6 +287,12 @@ To use the AI Meeting Assistant:
    - Engage in contextual conversations
    - Test the AI's ability to maintain context
    - Verify appropriate responses and suggestions
+
+4. **🆕 Browserbase Web Browsing**:
+   - **URL Detection**: Say "Check out https://example.com" and watch it automatically visit and screenshot the page
+   - **Search Requests**: Say "Can someone look up the latest React documentation?" and see automatic Google search results
+   - **Information Gathering**: Ask "What's the current price of Bitcoin?" and get real-time web results
+   - **Screenshot Display**: Click on any screenshot to view it in full size
 
 ### Keeping secrets secret
 

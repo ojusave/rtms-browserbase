@@ -2,23 +2,14 @@ extends layout
 
 block content
     .container
-        h1 RTMS-TASK-AGENT
+        h1 BROWSERBASE LIVE DEMOS
         
         if isZoom
-            .transcript-section
-                h2 Live Transcripts
-                #transcript-display
-                    p Waiting for transcripts...
-            
-            .action-items-section
-                h2 Action Items
-                #action-items-display
-                    p No action items yet...
-
-            .agent-response-section
-                h2 Agent Responses
-                #agent-responses
-                    p Waiting for responses...
+            .browser-screenshots-section
+                h2 Live Demo Results
+                button#test-display(onclick="testResearchDisplay()" style="margin-bottom: 10px; padding: 5px 10px; background: #007acc; color: white; border: none; border-radius: 4px; cursor: pointer;") Test Display
+                #browser-screenshots
+                    p Say "show me web scraping" or "demonstrate stealth features" to run live demos...
 
         else
             p You're viewing your Zoom App through the browser.&nbsp;
@@ -27,6 +18,7 @@ block content
 
 append scripts
     if isZoom
+        script(src='/js/research-display.js')
         script(type="module" src='/js/bundle.mjs')
         script(nomodule src='/js/bundle.js')
 

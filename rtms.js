@@ -207,8 +207,8 @@ function connectToMediaWebSocket(
                 const transcriptText = `${msg.content.user_name}: ${msg.content.data}`;
                 // Broadcast the raw transcript
                 transcriptionService.broadcastTranscript(transcriptText);
-                // Analyze for action items
-                transcriptionService.analyzeTranscriptForActions(transcriptText);
+                // Detect demo requests and browser actions
+                transcriptionService.detectBrowserActions(transcriptText, meetingUuid);
             }
 
         } catch (err) {

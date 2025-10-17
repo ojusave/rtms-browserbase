@@ -1,6 +1,8 @@
 import WebSocket, { WebSocketServer } from 'ws';
 import Anthropic from '@anthropic-ai/sdk';
 import dotenv from 'dotenv';
+// Import Meeting Research Assistant (our primary and only service)
+import meetingResearchAssistant from './lib/MeetingResearchAssistant.js';
 
 // Load environment variables
 dotenv.config();
@@ -18,69 +20,79 @@ const anthropic = new Anthropic({
 // Store connected clients
 const clients = new Set();
 
-// Function to analyze transcript for action items using Claude
-async function analyzeTranscriptForActions(transcriptText) {
+// Store meeting context for Browserbase operations
+const meetingContexts = new Map();
+
+// Function to detect research requests in transcript
+async function detectBrowserActions(transcriptText, meetingId) {
   try {
-    if (!process.env.ANTHROPIC_API_KEY) {
-      console.error('ANTHROPIC_API_KEY is not set in environment variables');
-      return { hasAction: false };
-    }
-
-    console.log('Sending transcript to Claude:', transcriptText);
+    console.log('🔍 Analyzing transcript for research requests:', transcriptText);
     
-    const message = await anthropic.messages.create({
-      model: "claude-3-7-sonnet-20250219",
-      max_tokens: 1024,
-      messages: [
-        {
-          role: "user",
-          content: `Analyze the following meeting transcript and identify any clear action items or tasks that were mentioned. If you find any, respond with a JSON object in this format:
-            {
-              "hasAction": true,
-              "actionDescription": "clear description of the action",
-              "confidence": "high/medium/low"
-            }
-            If no clear action is found, respond with:
-            {
-              "hasAction": false
-            }
-            Transcript: "${transcriptText}"`
-        }
-      ]
-    });
-
-    // Get the text content from the first content block
-    const responseText = message.content[0].text;
-    console.log('Claude response:', responseText);
+    // Create progress callback for real-time updates
+    const progressCallback = (progressData) => {
+      console.log('📡 Research progress:', progressData.message);
+      
+      // Handle different types of progress updates
+      if (progressData.type === 'research_started') {
+        broadcastTranscript(JSON.stringify({
+          type: 'researchStarted',
+          ...progressData
+        }));
+      } else if (progressData.type === 'research_progress') {
+        broadcastTranscript(JSON.stringify({
+          type: 'researchProgress',
+          ...progressData
+        }));
+      } else {
+        broadcastTranscript(JSON.stringify({
+          type: 'researchUpdate',
+          ...progressData
+        }));
+      }
+    };
     
-    // Clean up the response text by removing markdown code block syntax
-    const cleanResponse = responseText.replace(/```json\n?|\n?```/g, '').trim();
-    console.log('Cleaned response:', cleanResponse);
+    // Try Meeting Research Assistant first (primary method)
+    console.log('🔬 Checking with Meeting Research Assistant...');
+    const researchResult = await meetingResearchAssistant.processVoiceCommand(
+      transcriptText, 
+      meetingId, 
+      progressCallback
+    );
     
-    // Parse Claude's response (it should be valid JSON)
-    const analysis = JSON.parse(cleanResponse);
-    
-    if (analysis.hasAction) {
-      // Broadcast a special message to frontend clients asking for confirmation
-      const confirmationMessage = {
-        type: "actionConfirmation",
-        action: analysis.actionDescription,
-        confidence: analysis.confidence
+    if (researchResult && researchResult.success) {
+      console.log('✅ Research completed successfully:', researchResult);
+      
+      // Broadcast the research result to meeting participants
+      const message = {
+        type: "researchResult",
+        intent: researchResult.intent,
+        query: researchResult.query,
+        result: researchResult.result,
+        duration: researchResult.duration,
+        timestamp: researchResult.timestamp,
+        source: 'Meeting Research Assistant'
       };
-      broadcastTranscript(JSON.stringify(confirmationMessage));
+      
+      console.log('📡 Broadcasting research result:');
+      console.log(`- Intent: ${message.intent}`);
+      console.log(`- Query: ${message.query}`);
+      console.log(`- Duration: ${message.duration}ms`);
+      
+      broadcastTranscript(JSON.stringify(message));
+      return researchResult;
     }
-
-    return analysis;
+    
+    // No fallback needed - MeetingResearchAssistant handles all research requests
+    
+    console.log('❌ No research or demo requests detected');
+    return null;
   } catch (error) {
-    console.error("Error analyzing transcript with Claude:", error);
-    console.error("Error details:", {
-      message: error.message,
-      stack: error.stack,
-      apiKey: process.env.ANTHROPIC_API_KEY ? 'present' : 'missing'
-    });
-    return { hasAction: false };
+    console.error("❌ Error detecting browser actions:", error);
+    return null;
   }
 }
+
+
 
 // Placeholder for actual transcription service connection/logic
 // This function will be called from rtms.js with the audio data
@@ -146,5 +158,5 @@ export default {
   initializeTranscriptionWebSocket,
   processAudioChunk,
   broadcastTranscript,
-  analyzeTranscriptForActions, // Export the new function
+  detectBrowserActions, // Export the demo detection function
 };
